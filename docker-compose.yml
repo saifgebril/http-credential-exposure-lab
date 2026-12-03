@@ -1,0 +1,38 @@
+services:
+  web:
+    build: .
+    container_name: http_lab_web
+    command: python3 src/web_server.py
+    networks:
+      lab_net:
+        ipv4_address: 172.31.60.10
+    ports:
+      # Published on localhost only: the fake login server is never exposed to your LAN.
+      - "127.0.0.1:5000:5000"
+
+  client:
+    build: .
+    container_name: http_lab_client
+    command: sleep infinity
+    networks:
+      lab_net:
+        ipv4_address: 172.31.60.20
+
+  monitor:
+    build: .
+    container_name: http_lab_monitor
+    command: sleep infinity
+    # Shares the client's network stack, so it sees all of the client's traffic.
+    network_mode: "service:client"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - ./logs:/app/logs
+
+networks:
+  lab_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.60.0/24
